@@ -954,11 +954,11 @@ function renderAnnualDashboard(data) {
       ${donutChart}
     </div>` : ''}
 
-    ${renderMonthlySavings(data.months, state.dashYear, priorSavings)}
+    ${renderMonthlySavings(data.months, state.dashYear, priorSavings, data.investmentsCurrentValue ?? 0)}
   `;
 }
 
-function renderMonthlySavings(months, year, priorSavings = 0) {
+function renderMonthlySavings(months, year, priorSavings = 0, investmentsValue = 0) {
   if (!months || !months.length) return '';
   const now = new Date();
   const currentYear  = now.getFullYear();
@@ -992,7 +992,10 @@ function renderMonthlySavings(months, year, priorSavings = 0) {
     return s + (hasDat ? futureSaving(m) : avgSaving);
   }, 0);
 
-  const annualTotal = realTotal + projTotal;
+  // El valor de las inversiones es una foto de "ahora mismo": se suma a partir
+  // de hoy (mes actual y proyección), no a los meses ya cerrados del pasado.
+  const investmentsAddition = isCurrentYear ? investmentsValue : 0;
+  const annualTotal = realTotal + projTotal + investmentsAddition;
   const totPos = annualTotal >= 0;
 
   const allSavings = [
@@ -1029,8 +1032,10 @@ function renderMonthlySavings(months, year, priorSavings = 0) {
       </div>`;
   };
 
+  const realRows = realMonths.map(m => makeRow(m, false, false));
+  running += investmentsAddition;
   const rows = [
-    ...realMonths.map(m => makeRow(m, false, false)),
+    ...realRows,
     ...(curMonthData ? [makeRow(curMonthData, false, true)] : []),
     ...(futureMonths.length ? [
       `<div class="sv-divider"><span>Proyección</span></div>`,
@@ -1044,6 +1049,9 @@ function renderMonthlySavings(months, year, priorSavings = 0) {
     : futureMonths.length
     ? `<div style="font-size:11px;color:var(--faint);margin-top:2px">Incluye ingresos y gastos pendientes</div>`
     : '';
+  const invNote = investmentsAddition !== 0
+    ? `<div style="font-size:11px;color:var(--faint);margin-top:2px">Incluye ${fmtEur(investmentsAddition)} en inversiones desde este mes</div>`
+    : '';
 
   return `
     <div class="chart-wrap">
@@ -1052,6 +1060,7 @@ function renderMonthlySavings(months, year, priorSavings = 0) {
           <div class="chart-title" style="margin-bottom:2px">Ahorro anual</div>
           <div style="font-size:12px;color:var(--muted)">Ingresos cobrados − gastos pagados</div>
           ${projNote}
+          ${invNote}
         </div>
         <div>
           <div class="sv-total-amount ${totPos ? 'c-income' : 'c-expense'}">${totPos ? '+' : ''}${fmtEur(annualTotal)}</div>
