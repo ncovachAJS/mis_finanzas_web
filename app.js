@@ -901,7 +901,11 @@ function renderAnnualDashboard(data) {
   const totalInc = data.yearPaidIncomes  ?? 0;
   const totalExp = data.yearPaidExpenses ?? 0;
   const priorSavings = data.priorYearsSavings ?? 0;
-  const savings  = priorSavings + accumulatedSavingsToDate(data.months, state.dashYear);
+  // El valor de las inversiones es una foto de "ahora mismo" (no depende del
+  // año), así que solo tiene sentido sumarlo al ver el año en curso.
+  const isCurrentYear = state.dashYear === new Date().getFullYear();
+  const investmentsValue = isCurrentYear ? (data.investmentsCurrentValue ?? 0) : 0;
+  const savings  = priorSavings + accumulatedSavingsToDate(data.months, state.dashYear) + investmentsValue;
   const pos = savings >= 0;
 
   const totalForBar = totalInc + totalExp;
@@ -923,7 +927,12 @@ function renderAnnualDashboard(data) {
         <span>💰 Cobrado: ${fmtEur(totalInc)}</span>
         <span>💸 Pagado: ${fmtEur(totalExp)}</span>
       </div>
-      ${priorSavings !== 0 ? `<div class="annual-hero-sub">Incluye ${signedEur(priorSavings)} de años anteriores</div>` : ''}
+      ${(() => {
+        const notes = [];
+        if (priorSavings !== 0) notes.push(`${signedEur(priorSavings)} de años anteriores`);
+        if (investmentsValue !== 0) notes.push(`${fmtEur(investmentsValue)} en inversiones`);
+        return notes.length ? `<div class="annual-hero-sub">Incluye ${notes.join(' y ')}</div>` : '';
+      })()}
     </div>
 
     <div class="stats" style="grid-template-columns:repeat(2,1fr)">
