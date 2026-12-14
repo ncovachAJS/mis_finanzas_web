@@ -901,10 +901,11 @@ function renderAnnualDashboard(data) {
   const totalInc = data.yearPaidIncomes  ?? 0;
   const totalExp = data.yearPaidExpenses ?? 0;
   const priorSavings = data.priorYearsSavings ?? 0;
-  // El valor de las inversiones es una foto de "ahora mismo" (no depende del
-  // año), así que solo tiene sentido sumarlo al ver el año en curso.
-  const isCurrentYear = state.dashYear === new Date().getFullYear();
-  const investmentsValue = isCurrentYear ? (data.investmentsCurrentValue ?? 0) : 0;
+  // El valor de las inversiones es una foto de "ahora mismo": no tiene sentido
+  // sumarlo a un año ya cerrado del pasado, pero sí al actual y a los futuros
+  // (si no, al pasar de año el acumulado "baja" aunque nada haya cambiado).
+  const isPastYear = state.dashYear < new Date().getFullYear();
+  const investmentsValue = isPastYear ? 0 : (data.investmentsCurrentValue ?? 0);
   const savings  = priorSavings + accumulatedSavingsToDate(data.months, state.dashYear) + investmentsValue;
   const pos = savings >= 0;
 
@@ -993,8 +994,10 @@ function renderMonthlySavings(months, year, priorSavings = 0, investmentsValue =
   }, 0);
 
   // El valor de las inversiones es una foto de "ahora mismo": se suma a partir
-  // de hoy (mes actual y proyección), no a los meses ya cerrados del pasado.
-  const investmentsAddition = isCurrentYear ? investmentsValue : 0;
+  // de hoy (mes actual y proyección) y en años futuros, no en años ya
+  // cerrados del pasado (si no, al cambiar de año el acumulado "bajaría"
+  // aunque nada haya cambiado de verdad).
+  const investmentsAddition = (isCurrentYear || isFutureYear) ? investmentsValue : 0;
   const annualTotal = realTotal + projTotal + investmentsAddition;
   const totPos = annualTotal >= 0;
 
